@@ -1,0 +1,42 @@
+{
+  "name": "cloud-file-storage-system",
+  "version": "2.0.0",
+  "description": "Self-hostable, secure, modular Cloud File Storage System with Node.js, Express, SQLite, and pluggable Local Disk / Supabase Storage providers.",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/*.test.js\"",
+    "lint": "eslint server public/js tests",
+    "db:migrate": "node server/db/migrate.js"
+  },
+  "keywords": [
+    "cloud-storage",
+    "file-management",
+    "self-hosted",
+    "file-sharing",
+    "express",
+    "sqlite",
+    "supabase"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.20.0",
+    "supertest": "^7.0.0"
+  }
+}

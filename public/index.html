@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud File Storage System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sticky Header & Navigation -->
+    <div class="sticky-nav-container">
+      <header class="app-header">
+        <div class="header-left">
+          <img class="app-logo" src="/assets/logo.svg" alt="Cloud File Storage System Logo">
+          <div class="logo-text">
+            <h1>Cloud File Storage</h1>
+            <p class="tagline">Self-Hosted. Encrypted. Access Anywhere.</p>
+          </div>
+        </div>
+
+        <div class="header-center" id="header-search-wrapper" hidden>
+          <div class="search-bar">
+            <span class="search-icon" aria-hidden="true">&#128269;</span>
+            <input type="search" id="global-search-input" placeholder="Search your files across folders..." aria-label="Search files">
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div id="live-clock" class="live-clock" aria-label="Current date and time">
+            <span class="clock-date">Loading...</span>
+            <span class="clock-separator" aria-hidden="true">|</span>
+            <span class="clock-time">--:--</span>
+          </div>
+
+          <button id="theme-toggle-btn" type="button" class="btn-theme-toggle" aria-label="Toggle color theme">
+            <span class="theme-btn-icon" aria-hidden="true">&#9790;</span>
+            <span class="theme-btn-text">Dark Mode</span>
+          </button>
+
+          <!-- Authenticated Header Controls -->
+          <div id="auth-header-controls" class="auth-header-controls" hidden>
+            <button type="button" class="notify-icon-wrapper" id="notify-trigger" aria-label="Toggle activity notifications" aria-expanded="false">
+              <span class="bell-icon" aria-hidden="true">&#128276;</span>
+              <span class="badge" id="notify-badge-count" hidden>0</span>
+            </button>
+
+            <div id="notification-panel" class="notification-panel" role="region" aria-label="Activity notifications">
+              <div class="notify-panel-header">
+                <h5>Recent Activity</h5>
+                <button id="close-notify-panel" type="button" class="close-notify-btn" aria-label="Close notifications">&times;</button>
+              </div>
+              <ul class="notification-list" id="notification-list">
+                <li class="no-notifications-item">No recent activity yet.</li>
+              </ul>
+            </div>
+
+            <div class="profile-menu-container" id="profile-trigger">
+              <button type="button" class="user-badge clickable" aria-haspopup="true" aria-expanded="false">
+                <span class="avatar-placeholder" id="avatar-letters">U</span>
+                <span class="user-info">
+                  <span class="user-name" id="display-user-name">User</span>
+                  <span class="user-role" id="display-user-role">workspace</span>
+                </span>
+                <span class="dropdown-chevron" aria-hidden="true">&#9662;</span>
+              </button>
+              <div class="profile-dropdown-panel" id="profile-dropdown" role="menu">
+                <ul>
+                  <li><button type="button" class="dropdown-action" data-nav="account" role="menuitem">&#9881; Account &amp; Security</button></li>
+                  <li><button type="button" class="dropdown-action" data-nav="analytics" role="menuitem">&#128202; Storage Analytics</button></li>
+                  <li class="menu-divider"></li>
+                  <li><button type="button" id="profile-logout-btn" class="dropdown-action logout-action" role="menuitem">&#128275; Sign Out</button></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Workspace Navigation (shown when authenticated) -->
+      <nav class="top-nav-bar" id="workspace-nav" aria-label="Workspace navigation" hidden>
+        <ul class="top-nav-menu">
+          <li><button type="button" class="top-nav-item active" data-view="files">&#128193; My Drive</button></li>
+          <li><button type="button" class="top-nav-item" data-view="shares">&#128279; Shared Links</button></li>
+          <li><button type="button" class="top-nav-item" data-view="trash">&#128465; Recycle Bin</button></li>
+          <li><button type="button" class="top-nav-item" data-view="analytics">&#128202; Storage Analytics</button></li>
+          <li><button type="button" class="top-nav-item" data-view="account">&#128100; Account</button></li>
+          <li id="nav-admin-li" hidden><button type="button" class="top-nav-item" data-view="admin">&#128737; Admin</button></li>
+        </ul>
+      </nav>
+    </div>
+
+    <main class="app-body">
+      <!-- =========================================================
+           PUBLIC SHARE LINK VIEW (/share/:token)
+           ========================================================= -->
+      <section id="public-share-view" class="dashboard-section auth-shell" hidden>
+        <div class="section-header">
+          <h2>Shared File Access</h2>
+          <p class="section-subtitle">Secure read-only or downloadable cloud file share.</p>
+        </div>
+        <div id="public-share-content" class="public-share-card">
+          <p class="muted-text">Loading shared file metadata...</p>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           AUTHENTICATION PORTAL (Login / Register / Password Reset)
+           ========================================================= -->
+      <section id="auth-view" class="auth-layout" hidden>
+        <div class="dashboard-section welcome-hero">
+          <div class="welcome-badge">Open-Source Self-Hosted Cloud</div>
+          <h2>Secure Cloud File Storage &amp; Collaboration</h2>
+          <p class="section-subtitle">
+            Store, organize, version, preview, and share files with per-user storage quotas, SHA-256 duplicate detection,
+            password-protected expiring links, and pluggable Local or Supabase object storage.
+          </p>
+          <div class="feature-highlights">
+            <div class="highlight-card">
+              <strong>&#128274; Secure Auth &amp; RBAC</strong>
+              <p>Scrypt salted password hashing, revocable sessions, and isolated user namespaces.</p>
+            </div>
+            <div class="highlight-card">
+              <strong>&#128194; Versioning &amp; Recovery</strong>
+              <p>Multi-version file history, one-click rollback, and a recoverable recycle bin.</p>
+            </div>
+            <div class="highlight-card">
+              <strong>&#128279; Granular Link Sharing</strong>
+              <p>Read-only preview or download links with expiry dates, passwords, and access limits.</p>
+            </div>
+            <div class="highlight-card">
+              <strong>&#128202; Storage Analytics</strong>
+              <p>Real-time quota tracking, category breakdown, and SHA-256 duplicate detection.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-section auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">Sign In</button>
+            <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Create Account</button>
+            <button type="button" class="auth-tab" data-auth-tab="recovery" role="tab" aria-selected="false">Reset Password</button>
+          </div>
+
+          <!-- Login Form -->
+          <form id="login-form" class="auth-form" novalidate>
+            <div class="form-group">
+              <label for="login-email">Email Address</label>
+              <input type="email" id="login-email" required autocomplete="email" placeholder="you@example.com">
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password">
+            </div>
+            <button type="submit" class="btn-primary btn-full">Sign In to Workspace</button>
+          </form>
+
+          <!-- Registration Form -->
+          <form id="register-form" class="auth-form" hidden novalidate>
+            <div class="form-group">
+              <label for="reg-name">Full Name</label>
+              <input type="text" id="reg-name" required minlength="2" maxlength="100" placeholder="Alex Rivera">
+            </div>
+            <div class="form-group">
+              <label for="reg-email">Email Address</label>
+              <input type="email" id="reg-email" required autocomplete="email" placeholder="alex@example.com">
+            </div>
+            <div class="form-group">
+              <label for="reg-password">Password</label>
+              <input type="password" id="reg-password" required minlength="8" autocomplete="new-password" placeholder="Min 8 chars, upper, lower & number">
+              <span class="field-hint">Must be 8+ characters with uppercase, lowercase, and a number.</span>
+            </div>
+            <div class="form-group">
+              <label for="reg-confirm-password">Confirm Password</label>
+              <input type="password" id="reg-confirm-password" required autocomplete="new-password" placeholder="Re-enter password">
+            </div>
+            <button type="submit" class="btn-primary btn-full">Create Storage Account</button>
+          </form>
+
+          <!-- Password Recovery Form -->
+          <div id="recovery-panel" class="auth-form" hidden>
+            <form id="forgot-password-form" class="stacked-form" novalidate>
+              <div class="form-group">
+                <label for="forgot-email">Account Email</label>
+                <input type="email" id="forgot-email" required placeholder="you@example.com">
+              </div>
+              <button type="submit" class="btn-secondary btn-full">Generate Recovery Token</button>
+            </form>
+
+            <div id="dev-recovery-banner" class="info-banner" hidden></div>
+
+            <form id="reset-password-form" class="stacked-form" novalidate>
+              <div class="form-group">
+                <label for="reset-token">Recovery Token</label>
+                <input type="text" id="reset-token" required placeholder="Paste recovery token">
+              </div>
+              <div class="form-group">
+                <label for="reset-new-password">New Password</label>
+                <input type="password" id="reset-new-password" required minlength="8" placeholder="New strong password">
+              </div>
+              <button type="submit" class="btn-primary btn-full">Reset Password</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           AUTHENTICATED WORKSPACE
+           ========================================================= -->
+      <div id="workspace-shell" class="workspace-shell" hidden>
+        <!-- Compact Quota Summary Strip -->
+        <section class="quota-strip dashboard-section" aria-label="Storage quota summary">
+          <div class="quota-info">
+            <div>
+              <strong id="quota-summary-title">Storage Usage</strong>
+              <p id="quota-summary-text" class="muted-text">0 B of 500 MB used</p>
+            </div>
+            <span class="quota-percent-pill" id="quota-percent-pill">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quota-progressbar">
+            <div class="progress-fill" id="quota-progress-fill" style="width: 0%;"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 1: MY DRIVE -->
+        <section id="view-files" class="dashboard-section workspace-view">
+          <div class="view-header-row">
+            <div>
+              <h2>My Cloud Drive</h2>
+              <nav class="breadcrumbs" id="folder-breadcrumbs" aria-label="Folder breadcrumbs">
+                <button type="button" class="breadcrumb-btn active" data-folder-id="">Root</button>
+              </nav>
+            </div>
+            <div class="view-actions-group">
+              <button type="button" id="btn-new-folder" class="btn-secondary">+ New Folder</button>
+              <label for="multi-file-input" class="btn-primary upload-trigger-label">&#128228; Upload Files</label>
+              <input type="file" id="multi-file-input" multiple class="sr-only">
+            </div>
+          </div>
+
+          <!-- Drag & Drop Upload Zone -->
+          <div id="drop-upload-zone" class="cloud-upload-zone" tabindex="0" aria-label="Drag and drop files here to upload">
+            <div class="upload-icon-circle" aria-hidden="true">&#9729;</div>
+            <div class="upload-zone-text">
+              <h4>Drag &amp; Drop Files Here or Browse</h4>
+              <p>Supports multi-file uploads, automatic chunking for large files, and duplicate detection.</p>
+            </div>
+            <div id="upload-progress-list" class="upload-progress-list" hidden></div>
+          </div>
+
+          <!-- Filters & Sort Toolbar -->
+          <div class="drive-toolbar">
+            <div class="toolbar-group">
+              <label for="filter-category" class="sr-only">Filter by category</label>
+              <select id="filter-category">
+                <option value="all">All File Types</option>
+                <option value="document">Documents</option>
+                <option value="image">Images</option>
+                <option value="video">Videos</option>
+                <option value="audio">Audio</option>
+                <option value="code">Code &amp; Data</option>
+                <option value="archive">Archives</option>
+                <option value="other">Other</option>
+              </select>
+
+              <label for="sort-files" class="sr-only">Sort files</label>
+              <select id="sort-files">
+                <option value="created_at:desc">Newest First</option>
+                <option value="created_at:asc">Oldest First</option>
+                <option value="name:asc">Name (A - Z)</option>
+                <option value="name:desc">Name (Z - A)</option>
+                <option value="size_bytes:desc">Largest First</option>
+                <option value="size_bytes:asc">Smallest First</option>
+              </select>
+            </div>
+
+            <div class="toolbar-group">
+              <span id="files-count-label" class="muted-text">0 items</span>
+              <button type="button" id="btn-refresh-drive" class="btn-secondary btn-sm">Refresh</button>
+            </div>
+          </div>
+
+          <!-- Folders Grid -->
+          <div id="folders-section" class="folders-section" hidden>
+            <h3 class="subsection-title">Folders</h3>
+            <div id="folders-grid" class="folders-grid"></div>
+          </div>
+
+          <!-- Files Table -->
+          <div class="table-responsive">
+            <table class="modules-table" id="files-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Size</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">Uploaded</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="files-table-body">
+                <tr>
+                  <td colspan="6" class="no-files-placeholder">Loading your files...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination-bar" id="files-pagination" hidden>
+            <button type="button" id="btn-prev-page" class="btn-secondary btn-sm">Previous</button>
+            <span id="pagination-info" class="muted-text">Page 1 of 1</span>
+            <button type="button" id="btn-next-page" class="btn-secondary btn-sm">Next</button>
+          </div>
+        </section>
+
+        <!-- VIEW 2: SHARED LINKS -->
+        <section id="view-shares" class="dashboard-section workspace-view" hidden>
+          <div class="view-header-row">
+            <div>
+              <h2>Shared Links &amp; Permissions</h2>
+              <p class="section-subtitle">Manage expiration, passwords, read-only permissions, and access counts.</p>
+            </div>
+            <button type="button" id="btn-refresh-shares" class="btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div class="table-responsive">
+            <table class="modules-table">
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Permission</th>
+                  <th scope="col">Protection</th>
+                  <th scope="col">Expires</th>
+                  <th scope="col">Accesses</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="shares-table-body">
+                <tr><td colspan="7" class="no-files-placeholder">No share links created yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 3: RECYCLE BIN -->
+        <section id="view-trash" class="dashboard-section workspace-view" hidden>
+          <div class="view-header-row">
+            <div>
+              <h2>Recycle Bin</h2>
+              <p class="section-subtitle">Restore deleted files and folders or purge them permanently to reclaim quota.</p>
+            </div>
+            <button type="button" id="btn-empty-trash" class="btn-cancel btn-sm">Empty Recycle Bin</button>
+          </div>
+          <div id="trash-folders-container" class="folders-grid" style="margin-bottom: 16px;"></div>
+          <div class="table-responsive">
+            <table class="modules-table">
+              <thead>
+                <tr>
+                  <th scope="col">File Name</th>
+                  <th scope="col">Size</th>
+                  <th scope="col">Deleted At</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="trash-table-body">
+                <tr><td colspan="4" class="no-files-placeholder">Recycle bin is empty.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 4: STORAGE ANALYTICS -->
+        <section id="view-analytics" class="dashboard-section workspace-view" hidden>
+          <div class="view-header-row">
+            <div>
+              <h2>Storage Analytics &amp; Duplicates</h2>
+              <p class="section-subtitle">Live storage breakdown, duplicate detection, and audit trail.</p>
+            </div>
+            <button type="button" id="btn-refresh-analytics" class="btn-secondary btn-sm">Refresh</button>
+          </div>
+
+          <div class="stats-grid" id="analytics-kpi-grid"></div>
+
+          <div class="analytics-two-col">
+            <div class="subpanel-card">
+              <h3>Usage by File Category</h3>
+              <div id="category-breakdown-list" class="breakdown-list"></div>
+            </div>
+            <div class="subpanel-card">
+              <h3>Duplicate File Detection (SHA-256)</h3>
+              <div id="duplicates-list" class="duplicates-list"></div>
+            </div>
+          </div>
+
+          <div class="subpanel-card" style="margin-top: 20px;">
+            <h3>Recent Audit Trail</h3>
+            <div class="table-responsive">
+              <table class="modules-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Action</th>
+                    <th scope="col">Resource</th>
+                    <th scope="col">Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: ACCOUNT & SECURITY -->
+        <section id="view-account" class="dashboard-section workspace-view" hidden>
+          <div class="section-header">
+            <h2>Account &amp; Security Settings</h2>
+            <p class="section-subtitle">Manage your profile, password, active sessions, and account lifecycle.</p>
+          </div>
+
+          <div class="analytics-two-col">
+            <form id="profile-update-form" class="subpanel-card stacked-form" novalidate>
+              <h3>Profile Details</h3>
+              <div class="form-group">
+                <label for="profile-name">Display Name</label>
+                <input type="text" id="profile-name" required minlength="2">
+              </div>
+              <div class="form-group">
+                <label for="profile-email">Email</label>
+                <input type="email" id="profile-email" disabled>
+              </div>
+              <div class="form-group">
+                <label for="profile-bio">Bio / Workspace Notes</label>
+                <textarea id="profile-bio" rows="3" maxlength="500"></textarea>
+              </div>
+              <button type="submit" class="btn-primary">Save Profile</button>
+            </form>
+
+            <form id="change-password-form" class="subpanel-card stacked-form" novalidate>
+              <h3>Change Password</h3>
+              <div class="form-group">
+                <label for="current-password">Current Password</label>
+                <input type="password" id="current-password" required>
+              </div>
+              <div class="form-group">
+                <label for="new-password">New Password</label>
+                <input type="password" id="new-password" required minlength="8">
+              </div>
+              <button type="submit" class="btn-primary">Update Password</button>
+            </form>
+          </div>
+
+          <div class="subpanel-card" style="margin-top: 20px;">
+            <h3>Active Sessions</h3>
+            <div id="sessions-list" class="sessions-list"></div>
+          </div>
+
+          <div class="subpanel-card danger-zone" style="margin-top: 20px;">
+            <h3>Danger Zone</h3>
+            <p class="muted-text">Permanently delete your account, all uploaded files, and share links.</p>
+            <button type="button" id="btn-delete-account" class="btn-cancel" style="margin-top: 12px; width: auto;">Delete My Account</button>
+          </div>
+        </section>
+
+        <!-- VIEW 6: ADMIN OVERVIEW -->
+        <section id="view-admin" class="dashboard-section workspace-view" hidden>
+          <div class="section-header">
+            <h2>System Administration</h2>
+            <p class="section-subtitle">Manage user quotas, roles, and system-wide storage capacity.</p>
+          </div>
+          <div class="stats-grid" id="admin-kpi-grid"></div>
+          <div class="table-responsive" style="margin-top: 20px;">
+            <table class="modules-table">
+              <thead>
+                <tr>
+                  <th scope="col">User</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Storage Used</th>
+                  <th scope="col">Quota</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span><strong>Cloud File Storage System</strong> &bull; MIT Licensed Open-Source Software</span>
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com/ishuvspathak/Cloud-File-Storage-System" target="_blank" rel="noopener noreferrer" class="contact-link">GitHub Repository</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Accessible Modal Overlay -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title">Dialog</h3>
+        <button type="button" id="modal-close-btn" class="close-notify-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <button id="scroll-top-btn" type="button" class="scroll-top-btn" aria-label="Back to Top" title="Back to Top">&#8593;</button>
+</body>
+</html>
